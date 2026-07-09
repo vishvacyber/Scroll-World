@@ -32,25 +32,25 @@ cp -R scroll-world/plugins/scroll-world/skills/scroll-world ~/.claude/skills/
 
 ## Requirements
 
-- The [Higgsfield CLI](https://higgsfield.ai), authenticated (`higgsfield auth login`),
-  with credits.
+- Either the [Higgsfield CLI](https://higgsfield.ai), authenticated (`higgsfield auth login`),
+  with credits, **or** fal.ai (`python3 -m pip install fal-client requests` + `FAL_KEY`).
 - `ffmpeg` / `ffprobe` for frame extraction and encoding.
 - Python 3 with Pillow (optional — only for the transparent-scene knockout).
 
 ## What it does
 
-It leans on [Higgsfield](https://higgsfield.ai) for the art: cohesive isometric diorama
+It leans on [Higgsfield](https://higgsfield.ai) by default (or fal.ai via the included adapter) for the art: cohesive isometric diorama
 scenes (GPT Image 2) and the camera flights themselves (Seedance image-to-video), scrubbed
 by scroll position — the same technique behind Apple's scroll-through product pages. The
 camera genuinely moves; scroll only drives time. It's **framework-agnostic**: you get the
-Higgsfield pipeline, the prompt templates, and a portable vanilla-JS scrub engine that
+provider pipeline, the prompt templates, and a portable vanilla-JS scrub engine that
 drops into plain HTML, Next.js, Vue, or a Python-served page — nothing assumes a stack.
 
 When invoked, the skill:
 
 1. **Interviews you** — the subject/industry + pitch, a brand kit (import from a URL, hand
    it over, or have it proposed), art direction, and the ordered scenes the camera visits.
-2. **Generates the assets** with Higgsfield — one still per scene, one "dive-in" camera
+2. **Generates the assets** with Higgsfield/fal.ai — one still per scene, one "dive-in" camera
    clip per scene, and the **connector** clips that join consecutive scenes.
 3. **Wires it up** — a config-driven scroll engine that plays the whole chain as one flight.
 
@@ -64,7 +64,7 @@ as the central rule.
 
 It also captures the non-obvious production gotchas: blob-URL loading so scrubbing works on
 hosts that don't serve HTTP byte-range requests, GOP/encoding settings that stay sharp
-without bloating, and Higgsfield's quirks.
+without bloating, and provider quirks.
 
 ## What's in the skill
 
@@ -72,8 +72,10 @@ without bloating, and Higgsfield's quirks.
 skills/scroll-world/
 ├── SKILL.md                    the procedure + the seam rule + gotchas
 └── references/
-    ├── prompts.md              intake checklist + every Higgsfield prompt template
-    ├── pipeline.md             copy-paste batch scripts (generate → frames → connectors → encode)
+    ├── prompts.md              intake checklist + prompt templates
+    ├── pipeline.md             Higgsfield copy-paste batch scripts (generate → frames → connectors → encode)
+    ├── fal-ai.md               fal.ai provider notes + copy-paste commands
+    ├── fal_pipeline.py         small fal-client adapter (upload → generate → download)
     ├── scrub-engine.js         portable, config-driven scrub engine (blob-seek, lazy load, seam crossfade)
     ├── index-template.html     a minimal standalone page that mounts the engine
     └── knockout.py             background knockout for floating scenes
@@ -81,7 +83,7 @@ skills/scroll-world/
 
 ## Notes
 
-- Asset generation costs Higgsfield credits (~N image gens + ~2N-1 video gens for N scenes)
+- Asset generation costs provider credits (Higgsfield/fal.ai; ~N image gens + ~2N-1 video gens for N scenes)
   and takes a while — the skill runs generations in the background and polls.
 - The generated `.mp4`/`.webp` assets are produced per project; they're not shipped here.
 
