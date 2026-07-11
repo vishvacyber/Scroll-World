@@ -85,5 +85,18 @@ def knock(inp, outp):
 
 
 if __name__ == "__main__":
-    for name in sys.argv[1:]:
-        knock(name, name.rsplit(".", 1)[0] + ".rgba.png")
+    names = sys.argv[1:]
+    if not names:
+        print("usage: python3 knockout.py scene1.png [scene2.png ...]", file=sys.stderr)
+        sys.exit(2)
+    failures = 0
+    for name in names:
+        try:
+            knock(name, name.rsplit(".", 1)[0] + ".rgba.png")
+        except Exception as e:
+            # Keep processing the rest of the batch, but report the failure to
+            # stderr and exit non-zero so a bad image isn't silently skipped.
+            failures += 1
+            print("FAILED %s: %s" % (name, e), file=sys.stderr)
+    if failures:
+        sys.exit(1)

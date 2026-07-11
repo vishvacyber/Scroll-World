@@ -60,6 +60,8 @@
    ========================================================================== */
 
 function mountScrollWorld(container, config) {
+  if (!container) throw new Error('[scroll-world] mountScrollWorld: a container element is required');
+  config = config || {};
   const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   // Phone detection. `coarse` is captured once (input type doesn't change mid-session);
   // the ≤860px query is read live via isMobile() so a desktop resize/DevTools toggle
@@ -74,7 +76,7 @@ function mountScrollWorld(container, config) {
   const CONN_W = config.connScroll || 0.9;
   const CROSSFADE = (config.crossfade != null) ? config.crossfade : 0.12;  // seam dissolve width (vh)
   const N = SECTIONS.length;
-  if (!N) return;
+  if (!N) { console.warn('[scroll-world] mountScrollWorld: config.sections is empty — nothing to mount'); return; }
 
   injectCSS();
   container.classList.add('sw-root');
@@ -196,7 +198,7 @@ function mountScrollWorld(container, config) {
     s.loading = true;
     // Serve the lighter mobile encode on phones when one was provided.
     const url = (isMobile() && s.clipM) ? s.clipM : s.clip;
-    fetch(url).then(r => r.ok ? r.blob() : Promise.reject(new Error('404')))
+    fetch(url).then(r => r.ok ? r.blob() : Promise.reject(new Error('HTTP ' + r.status + ' ' + r.statusText)))
       .then(blob => {
         const v = document.createElement('video');
         v.className = 'sw-scene__video';
@@ -210,7 +212,12 @@ function mountScrollWorld(container, config) {
         v.addEventListener('seeked', () => { s.el.classList.add('has-clip'); }, { once: true });
         v.addEventListener('loadeddata', () => { try { v.pause(); } catch (e) {} if (userReady) primeVideo(v); });
         s.el.appendChild(v); s.video = v; s.hasClip = true;
-      }).catch(() => { s.loading = false; });
+      }).catch(err => {
+        // The scene degrades gracefully to its still poster, but surface the reason
+        // so a misspelled path / 404 / decode failure isn't silently invisible.
+        s.loading = false;
+        console.warn('[scroll-world] could not load clip "' + url + '":', err);
+      });
   }
 
   function read() {
